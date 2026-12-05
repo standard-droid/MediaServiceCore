@@ -950,6 +950,9 @@ public class VideoInfoService extends VideoInfoServiceBase {
     }
 
     private void applyFixesIfNeeded(VideoInfo result, String videoId, String clickTrackingParams) {
+        android.util.Log.i("SubFallback", "applyFixes " + videoId + ": client=" + (result == null ? null : result.getClient())
+                + " unplayable=" + (result != null && result.isUnplayable()) + " hasSubs=" + (result != null && result.hasSubtitles())
+                + " live=" + (result != null && result.isLive()));
         if (result == null || result.isUnplayable()) {
             return;
         }
@@ -977,6 +980,9 @@ public class VideoInfoService extends VideoInfoServiceBase {
         // The iOS client still lists them, and its timedtext urls work without a pot.
         if (!result.hasSubtitles() && !result.isLive() && result.getClient() != AppClient.IOS) {
             VideoInfo iosInfo = FetchStages.time("subtitles", AppClient.IOS.name(), () -> getIOSSubtitles(videoId, clickTrackingParams));
+            android.util.Log.i("SubFallback", "ios answer: " + (iosInfo == null ? "null" : "status=" + iosInfo.getPlayabilityStatusName()
+                    + " reason=" + iosInfo.getPlayabilityStatus() + " hasSubs=" + iosInfo.hasSubtitles()
+                    + " tracks=" + (iosInfo.getCaptionTracks() == null ? 0 : iosInfo.getCaptionTracks().size())));
             if (iosInfo != null && iosInfo.hasSubtitles()) {
                 result.copySubtitlesFrom(iosInfo);
             }
@@ -1147,6 +1153,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
             return getVideoInfo(AppClient.IOS, videoInfoQuery, false);
         } catch (Exception e) {
             Log.e(TAG, "Can't get iOS subtitles: %s", e.getMessage());
+            android.util.Log.e("SubFallback", "ios request failed", e);
             return null;
         }
     }
